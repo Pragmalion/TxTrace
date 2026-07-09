@@ -4,10 +4,11 @@
 
 ## Features
 
-- Поддержка ETH (Etherscan API) и BTC (Blockchain.com API)
+- Поддержка ETH (Etherscan API V2) и BTC (Blockstream API)
 - Анализ баланса, статистики транзакций, топ контрагентов
-- Визуализация графа связей (NetworkX + Matplotlib)
-- Проверка адреса по базе известных скам-кошельков
+- Интерактивный граф связей (PyVis)
+- Проверка адреса по базе известных скам-кошельков (локально + CryptoScamDB API)
+- CLI + Web-интерфейс (Flask)
 - Экспорт отчётов в JSON и HTML
 
 ## Install
@@ -16,38 +17,28 @@
 pip install -r requirements.txt
 ```
 
-## Usage
+## CLI Usage
 
 ```bash
-# Ethereum адрес (нужен API-ключ Etherscan)
+# Ethereum адрес (тут нужен API-ключ Etherscan)
 export ETHERSCAN_KEY=your_key_here
-python -m TxTrace 0x8576acc5c05d6ce88f4e49bf65bdf0c62f91353c
+python -m TxTrace 0xde0b295669a9fd93d5f28d9ec85e40f4cb697bae
 
 # Bitcoin адрес
-python -m TxTrace bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq
+python -m TxTrace bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgr5
 
-# Кастомный лимит транзакций и папка для отчётов
+# Кастомный лимит и папка для отчётов
 python -m TxTrace 0x... --limit 100 --output ./reports
 
-# Отключить генерацию графа
+# Отключение генерации графа
 python -m TxTrace 0x... --no-graph
 ```
 
-## Project Structure
+## Web Interface
 
+```bash
+python -m TxTrace.app
 ```
-TxTrace/
-├── TxTrace/
-│   ├── cli.py          # CLI точка входа
-│   ├── analyzer.py     # Анализ транзакций
-│   ├── graph.py        # Построение графа связей
-│   ├── scam_check.py   # Проверка по скам-базам
-│   ├── reporter.py     # Генерация отчётов (JSON/HTML)
-│   └── fetchers/
-│       ├── etherscan.py
-│       └── blockchain.py
-├── data/
-│   └── known_scam.json
-├── requirements.txt
-└── README.md
-```
+И идем на `http://127.0.0.1:5000` в браузере.
+
+
