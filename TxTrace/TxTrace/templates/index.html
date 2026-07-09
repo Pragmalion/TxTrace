@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TxTrace</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f0f1a; color: #e0e0e0; min-height: 100vh; }
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 20px; }
+  h1 { color: #00d4aa; font-size: 28px; margin-bottom: 4px; }
+  .sub { color: #666; margin-bottom: 24px; font-size: 14px; }
+  .form-card { background: #1a1a2e; border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  .form-group { flex: 1; min-width: 200px; }
+  label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select { width: 100%; padding: 10px 12px; background: #0f0f1a; border: 1px solid #2a2a3e; border-radius: 6px; color: #e0e0e0; font-size: 14px; outline: none; }
+  input:focus { border-color: #00d4aa; }
+  .btn { padding: 10px 24px; background: #00d4aa; color: #0f0f1a; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: #00b894; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .chk { display: flex; align-items: center; gap: 8px; padding: 10px 0; }
+  .chk input { width: auto; }
+  .error { background: #2e1a1a; border-left: 4px solid #ff4444; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px; color: #ff6b6b; }
+  .card { background: #1a1a2e; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+  .card.flagged { border-left: 4px solid #ff4444; }
+  .card.safe { border-left: 4px solid #00d4aa; }
+  .card table { width: 100%; border-collapse: collapse; }
+  .card td { padding: 6px 8px; }
+  .card td:first-child { color: #888; width: 200px; }
+  .val { font-family: monospace; color: #ffd700; }
+  .graph-wrap { width: 100%; height: 520px; border-radius: 8px; overflow: hidden; background: #0f0f1a; }
+  .top-list { list-style: none; padding: 0; }
+  .top-list li { padding: 4px 0; font-family: monospace; font-size: 13px; border-bottom: 1px solid #2a2a3e; }
+  .loader { display: none; text-align: center; padding: 40px; color: #666; }
+  .loader.active { display: block; }
+  .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid #2a2a3e; border-top-color: #00d4aa; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  footer { text-align: center; color: #444; font-size: 12px; margin-top: 40px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>TxTrace</h1>
+  <p class="sub">Crypto Address Transaction Investigator</p>
+
+  <form method="POST" class="form-card" onsubmit="document.getElementById('loader').classList.add('active'); this.querySelector('.btn').disabled = true">
+    <div class="form-row">
+      <div class="form-group" style="flex:3">
+        <label>Address (ETH 0x... or BTC)</label>
+        <input type="text" name="address" placeholder="0xde0b295669a9fd93d5f28d9ec85e40f4cb697bae" required>
+      </div>
+      <div class="form-group" style="flex:1">
+        <label>Limit</label>
+        <select name="limit">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+      <div class="form-group" style="flex:2">
+        <label>Etherscan Key (ETH only)</label>
+        <input type="text" name="etherscan_key" placeholder="Leave blank to use ETHERSCAN_KEY env">
+      </div>
+      <div class="chk">
+        <input type="checkbox" name="no_graph" id="ng">
+        <label for="ng" style="text-transform:none;letter-spacing:0;font-size:13px;cursor:pointer">Skip graph</label>
+      </div>
+      <button type="submit" class="btn">Investigate</button>
+    </div>
+  </form>
+
+  <div id="loader" class="loader"><span class="spinner"></span>Fetching data...</div>
+
+  {% if error %}
+  <div class="error">{{ error }}</div>
+  {% endif %}
+
+  {% if result %}
+  <div class="card {% if result.scam.flagged %}flagged{% else %}safe{% endif %}">
+    <table>
+      <tr><td>Address</td><td class="val" style="font-size:12px">{{ result.address }}</td></tr>
+      <tr><td>Balance</td><td class="val">{{ result.get('balance_formatted', result.balance) }}</td></tr>
+      <tr><td>Transactions</td><td>{{ result.total_txs }}</td></tr>
+      <tr><td>Sent / Received</td><td>{{ result.get('total_sent', 'N/A') }} / {{ result.get('total_received', 'N/A') }}</td></tr>
+      <tr><td>First TX</td><td>{{ result.get('first_tx', 'N/A') }}</td></tr>
+      <tr><td>Last TX</td><td>{{ result.get('last_tx', 'N/A') }}</td></tr>
+      <tr><td>Scam</td><td>{% if result.scam.flagged %}<strong style="color:#ff4444">⚠ FLAGGED</strong>{% else %}<strong style="color:#00d4aa">Clean</strong>{% endif %}</td></tr>
+    </table>
+  </div>
+
+  {% if result.get('top_contacts') %}
+  <div class="card">
+    <h2 style="color:#00d4aa;font-size:16px;margin-bottom:8px">Top Counterparties</h2>
+    <ol class="top-list">
+    {% for c in result.top_contacts %}
+      <li>{{ c.address }} — <span class="val">{{ c.total_value }}</span></li>
+    {% endfor %}
+    </ol>
+  </div>
+  {% endif %}
+
+  {% if graph_url %}
+  <div class="card">
+    <h2 style="color:#00d4aa;font-size:16px;margin-bottom:8px">Transaction Graph</h2>
+    <iframe class="graph-frame" src="{{ graph_url }}" style="width:100%;height:520px;border:none;border-radius:8px;background:#0f0f1a" allow="clipboard-write"></iframe>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <footer>TxTrace v0.1</footer>
+</div>
+</body>
+</html>
